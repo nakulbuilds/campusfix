@@ -1,0 +1,18 @@
+[debug] [2026-12-09T09:42:05.320Z] ----------------------------------------------------------------------
+[debug] [2026-12-09T09:42:05.322Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\nakul\AppData\Local\npm-cache\_npx\ba4f1959e38407b5\node_modules\firebase-tools\lib\bin\firebase.js login --no-localhost --debug
+[debug] [2026-12-09T09:42:05.322Z] CLI Version:   15.38.1
+[debug] [2026-12-09T09:42:05.322Z] Platform:      win32
+[debug] [2026-12-09T09:42:05.322Z] Node Version:  v26.13.1
+[debug] [2026-12-09T09:42:05.322Z] Detected Agent: antigravity
+[debug] [2026-12-09T09:42:05.322Z] Time:          Wed Dec 09 2026 15:12:05 GMT+0530 (India Standard Time)
+[debug] [2026-12-09T09:42:05.322Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-09T09:42:05.334Z] >>> [apiv2][query] GET https://firebase-public.firebaseio.com/cli.json [none]
+[debug] [2026-12-09T09:42:05.483Z] >>> [apiv2][query] POST https://auth.firebase.tools/attest [none]
+[debug] [2026-12-09T09:42:05.483Z] >>> [apiv2][body] POST https://auth.firebase.tools/attest {"session_id":"351b17a0-7b8e-4336-96e2-bad744f0b988"}
+[debug] [2026-12-09T09:42:05.486Z] *** [apiv2] error from fetch(https://firebase-public.firebaseio.com/cli.json, {"headers":{},"method":"GET","dispatcher":{"_events":{},"_eventsCount":0}}): InvalidArgumentError: invalid onError method
+[debug] [2026-12-09T09:42:05.486Z] *** [apiv2] error from fetch(https://auth.firebase.tools/attest, {"headers":{},"method":"POST","dispatcher":{"_events":{},"_eventsCount":0},"body":"{\"session_id\":\"351b17a0-7b8e-4336-96e2-bad744f0b988\"}"}): InvalidArgumentError: invalid onError method
+[warn] !  Unable to fetch the CLI MOTD and remote config. This is not a fatal error, but may indicate an issue with your network connection. 
+[debug] [2026-12-09T09:42:05.486Z] Failed to fetch MOTD FirebaseError: Failed to make request to https://firebase-public.firebaseio.com/cli.json
+[error] 
+[error] Error: Failed to start login: Failed to make request to https://auth.firebase.tools/attest

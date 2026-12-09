@@ -1,0 +1,8 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic>=2.10.0
+python-multipart>=0.0.12
+# Optional for production Firebase mode:
+# firebase-admin>=6.6.0
+# Optional for external LLM categorization:
+# google-genai>=1.0.0
