@@ -57,7 +57,7 @@ class Settings:
     ]
 
     SQLITE_DB_PATH: Path = BASE_DIR / os.getenv("SQLITE_DB_PATH", "campusfix_demo.db")
-    UPLOAD_DIR: Path = BASE_DIR / "uploads"
+    UPLOAD_DIR: Path = Path(os.getenv("UPLOAD_DIR", str(BASE_DIR / "uploads")))
     MAX_UPLOAD_SIZE_MB: int = int(os.getenv("MAX_UPLOAD_SIZE_MB", "5"))
     MAX_UPLOAD_BYTES: int = MAX_UPLOAD_SIZE_MB * 1024 * 1024
 
