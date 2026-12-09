@@ -30,7 +30,7 @@ _load_env_file()
 
 
 class Settings:
-    """Runtime settings with clear separation between Demo Mode and Firebase Production Mode."""
+    """Runtime settings for Demo Mode and persistent production storage."""
 
     APP_NAME: str = "CampusFix API"
     APP_VERSION: str = "1.0.0"
@@ -56,8 +56,13 @@ class Settings:
         if origin.strip()
     ]
 
+    DATABASE_URL: str = os.getenv("DATABASE_URL", "").strip()
     SQLITE_DB_PATH: Path = BASE_DIR / os.getenv("SQLITE_DB_PATH", "campusfix_demo.db")
     UPLOAD_DIR: Path = Path(os.getenv("UPLOAD_DIR", str(BASE_DIR / "uploads")))
+    BLOB_READ_WRITE_TOKEN: str = os.getenv(
+        "BLOB_READ_WRITE_TOKEN", os.getenv("VERCEL_BLOB_READ_WRITE_TOKEN", "")
+    ).strip()
+    BLOB_STORE_ID: str = os.getenv("BLOB_STORE_ID", "").strip()
     MAX_UPLOAD_SIZE_MB: int = int(os.getenv("MAX_UPLOAD_SIZE_MB", "5"))
     MAX_UPLOAD_BYTES: int = MAX_UPLOAD_SIZE_MB * 1024 * 1024
 

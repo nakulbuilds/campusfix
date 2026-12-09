@@ -9,7 +9,7 @@ CampusFix is a full-stack SaaS platform connecting **Students**, **Campus Admini
 ## Architecture Overview
 
 - **Frontend (`frontend/`)**: React 19, TypeScript, Vite, Tailwind CSS v4, Lucide React, Framer Motion, Recharts.
-- **Backend (`backend/`)**: Python FastAPI REST API with HMAC-SHA256 JWT authentication, `scrypt` password hashing, strict server-side Role-Based Access Control (RBAC), sliding-window rate limiting, magic-byte image upload validation, and SQLite persistence in Demo Mode.
+- **Backend (`backend/`)**: Python FastAPI REST API with HMAC-SHA256 JWT authentication, `scrypt` password hashing, strict server-side Role-Based Access Control (RBAC), sliding-window rate limiting, magic-byte image upload validation, and SQLite locally or PostgreSQL when `DATABASE_URL` is configured.
 - **Production Database Rules (`firestore.rules`)**: Least-privilege Cloud Firestore security rules for `users`, `complaints`, `complaint_history`, `notifications`, and `staff`, paired with `backend/app/services/firebase_service.py` for Firebase Admin verification when `DEMO_MODE=false`.
 - **Signature Feature — Campus Pulse**: Live operational dashboard tracking total reported issues, issues being resolved, resolved issues, open high-priority tickets, mean resolution time, and recurring campus hotspots.
 - **Campus Intelligence**:
@@ -92,5 +92,5 @@ npm run build
 ## Completed & Scope Notes
 
 - **Completed**: Landing page with live Campus Pulse preview, Login/Register with demo role switcher, Student 4-step issue reporter with drag-and-drop validated photo upload, Smart Categorization, Duplicate Issue Detection, 5-stage visual Complaint Tracker, Admin Command Center with Recharts analytics, staff assignment, internal notes, CSV export, Staff Workspace with resolution photo proof, Notification Center, server-side RBAC, rate limiting, and `firestore.rules`.
-- **Demo Mode vs. Production Firebase**: Demo Mode runs out-of-the-box using local SQLite + local `backend/uploads/` storage. The Vercel demo backend uses `/tmp` for SQLite and uploads; Vercel temporary storage can be reset and is not durable across instances, so use persistent database and file storage before production use. Production Firebase Admin adapter (`firebase_service.py`) and `firestore.rules` are included, while full Firestore CRUD migration from SQLite requires installing `firebase-admin` and supplying service-account credentials in `.env`.
+- **Demo Mode vs. Production Storage**: Local Demo Mode uses SQLite + local `backend/uploads/`; configure `DATABASE_URL` for PostgreSQL and a Vercel Blob store for persistent uploads. The deployed Vercel app remains in Demo Mode with public demo accounts and reset behavior, so do not use it for real user data without additional production hardening. The Firebase Admin adapter (`firebase_service.py`) and `firestore.rules` are also included, but full Firestore CRUD migration from SQLite is not implemented.
 - **AI Categorization**: Runs via the transparent local Rule-Based NLP Engine unless an external `GEMINI_API_KEY` is supplied.

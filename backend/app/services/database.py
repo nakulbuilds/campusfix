@@ -1,4 +1,4 @@
-"""SQLite persistent store, schema with indexes, and clearly-labeled Demo Mode seed data."""
+"""SQLite/PostgreSQL stores, shared schema, and clearly-labeled Demo Mode seed data."""
 
 from __future__ import annotations
 
@@ -7,11 +7,59 @@ import hmac
 import os
 import secrets
 import sqlite3
+from collections.abc import Iterable, Sequence
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
-from typing import Iterator
+from typing import Any, Iterator, Protocol
+
+import psycopg
+from psycopg.rows import dict_row
 
 from app.config import settings
+
+
+class DatabaseConnection(Protocol):
+    def execute(self, query: str, parameters: Sequence[Any] = ()) -> Any: ...
+
+    def executemany(self, query: str, parameters: Iterable[Sequence[Any]]) -> Any: ...
+
+    def executescript(self, script: str) -> Any: ...
+
+    def commit(self) -> None: ...
+
+    def rollback(self) -> None: ...
+
+    def close(self) -> None: ...
+
+
+class PostgresConnection:
+    def __init__(self, connection: psycopg.Connection[dict[str, Any]]) -> None:
+        self._connection = connection
+
+    @staticmethod
+    def _adapt_query(query: str) -> str:
+        return query.replace("?", "%s")
+
+    def execute(self, query: str, parameters: Sequence[Any] = ()) -> Any:
+        return self._connection.execute(self._adapt_query(query), parameters)
+
+    def executemany(self, query: str, parameters: Iterable[Sequence[Any]]) -> None:
+        with self._connection.cursor() as cursor:
+            cursor.executemany(self._adapt_query(query), parameters)
+
+    def executescript(self, script: str) -> None:
+        for statement in script.split(";"):
+            if statement.strip():
+                self._connection.execute(statement)
+
+    def commit(self) -> None:
+        self._connection.commit()
+
+    def rollback(self) -> None:
+        self._connection.rollback()
+
+    def close(self) -> None:
+        self._connection.close()
 
 
 def hash_password(password: str) -> str:
@@ -36,10 +84,17 @@ def verify_password(password: str, stored_hash: str) -> bool:
 
 
 @contextmanager
-def get_db() -> Iterator[sqlite3.Connection]:
-    conn = sqlite3.connect(str(settings.SQLITE_DB_PATH), check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON;")
+def get_db() -> Iterator[DatabaseConnection]:
+    if settings.DATABASE_URL:
+        conn: DatabaseConnection = PostgresConnection(
+            psycopg.connect(settings.DATABASE_URL, row_factory=dict_row, connect_timeout=10)
+        )
+    else:
+        sqlite_conn = sqlite3.connect(str(settings.SQLITE_DB_PATH), check_same_thread=False)
+        sqlite_conn.row_factory = sqlite3.Row
+        sqlite_conn.execute("PRAGMA foreign_keys = ON;")
+        conn = sqlite_conn
+
     try:
         yield conn
         conn.commit()
@@ -138,6 +193,8 @@ def init_db(force_reseed: bool = False) -> None:
     """Initialize tables, indexes, and seed realistic demo data if empty."""
     with get_db() as conn:
         conn.executescript(SCHEMA_SQL)
+        if settings.DATABASE_URL:
+            conn.execute("SELECT pg_advisory_xact_lock(?)", (726153921,))
 
         if force_reseed:
             conn.execute("DELETE FROM notifications;")
@@ -146,7 +203,7 @@ def init_db(force_reseed: bool = False) -> None:
             conn.execute("DELETE FROM staff;")
             conn.execute("DELETE FROM users;")
 
-        existing_users = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+        existing_users = conn.execute("SELECT COUNT(*) AS user_count FROM users").fetchone()["user_count"]
         if existing_users > 0:
             return
 
@@ -357,13 +414,15 @@ def generate_id(prefix: str) -> str:
     return f"{prefix}_{secrets.token_hex(5)}"
 
 
-def generate_complaint_id(conn: sqlite3.Connection) -> str:
+def generate_complaint_id(conn: DatabaseConnection) -> str:
     year = datetime.now(timezone.utc).year
+    if settings.DATABASE_URL:
+        conn.execute("SELECT pg_advisory_xact_lock(?)", (726153921,))
     row = conn.execute(
-        "SELECT COUNT(*) FROM complaints WHERE complaint_id LIKE ?",
+        "SELECT COUNT(*) AS complaint_count FROM complaints WHERE complaint_id LIKE ?",
         (f"CF-{year}-%",),
     ).fetchone()
-    seq = 1001 + int(row[0] if row else 0)
+    seq = 1001 + int(row["complaint_count"] if row else 0)
     candidate = f"CF-{year}-{seq}"
     while conn.execute("SELECT 1 FROM complaints WHERE complaint_id = ?", (candidate,)).fetchone():
         seq += 1

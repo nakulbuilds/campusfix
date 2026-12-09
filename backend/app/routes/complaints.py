@@ -28,6 +28,7 @@ from app.models.schemas import (
     UserRole,
 )
 from app.services.database import generate_complaint_id, generate_id, get_db, now_iso
+from app.services.storage import store_complaint_image
 
 router = APIRouter(prefix="/api/complaints", tags=["Complaints"])
 
@@ -167,10 +168,14 @@ async def upload_complaint_image(
         )
 
     safe_filename = f"{secrets.token_hex(12)}{verified_ext}"
-    dest = settings.UPLOAD_DIR / safe_filename
-    dest.write_bytes(content)
+    content_type = {
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".webp": "image/webp",
+    }[verified_ext]
+    image_url = await store_complaint_image(safe_filename, content, content_type)
 
-    return {"image_url": f"/uploads/{safe_filename}", "filename": safe_filename, "size_bytes": len(content)}
+    return {"image_url": image_url, "filename": safe_filename, "size_bytes": len(content)}
 
 
 @router.get("", response_model=list[ComplaintOut])
